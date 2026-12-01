@@ -280,11 +280,6 @@ function Footer() {
         <div>
           <p className="label mb-2 text-subtle">Service</p>
           <ul className="space-y-1.5 text-muted">
-            <li>
-              <NavLink to="/how-to-watch" className="hover:text-text">
-                How to watch
-              </NavLink>
-            </li>
             {['Help Center', 'Terms of Use', 'Privacy Policy', 'Accessibility'].map((x) => (
               <li key={x}>
                 <a href="#legal" onClick={(e) => e.preventDefault()} className="hover:text-text">
