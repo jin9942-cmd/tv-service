@@ -1435,9 +1435,7 @@ function PastEventRow({ r }: { r: SeasonRow }) {
     <tr className="bg-surface text-text/85">
       <td className="px-4 py-3">
         {m && <span className="block text-xs text-gold-strong">Event #{m[1]}</span>}
-        <Link to={r.to} className="mt-0.5 block text-[15px] font-bold hover:text-gold-strong">
-          {name}
-        </Link>
+        <span className="mt-0.5 block text-[15px] font-bold">{name}</span>
       </td>
       {/* Rows without an archive record (this year's uploads): the buy-in from the event's name; a Main Event is No-Limit Hold'em. */}
       <td className="px-4 py-3 tnum">{(ev && fmtBuyIn(ev)) || /^[€$][\d,]+/.exec(name)?.[0] || '—'}</td>
@@ -1621,9 +1619,7 @@ function BroadcastRow({ e, d, st, venueTz }: ScheduleItem & { st: Day['status'];
         <span className="block text-xs text-gold-strong">Event #{e.number}</span>
         <span className="mt-0.5 flex flex-wrap items-center gap-2">
           {live && <LiveTag />}
-          <Link to={`/watch/${d.id}`} className="text-[15px] font-bold hover:text-gold-strong">
-            {title}
-          </Link>
+          <span className="text-[15px] font-bold">{title}</span>
         </span>
       </td>
       <td className="px-4 py-3 tnum">{e.buyIn ? (e.currency === '€' ? `€${e.buyIn.toLocaleString('en-US')}` : money(e.buyIn)) : 'TBA'}</td>
