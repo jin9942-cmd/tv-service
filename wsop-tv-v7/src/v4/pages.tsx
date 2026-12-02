@@ -1510,6 +1510,10 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
   const ofSeries = catalog.filter((v) => v.eventId && eventById(v.eventId)?.seriesId === s.id && !isLive(v, state.streamMode));
   // The 2026 series: the WSOP channel's real uploads of it (its broadcasts here are schedule entries, not files).
   const seriesVideos = s.id === 'lv26' ? ytGroup('season26').slice(0, 4) : [...ofSeries.filter((v) => v.kind === 'broadcast').reverse().slice(0, 2), ...ofSeries.filter((v) => v.kind === 'clip').slice(0, 2)];
+  // All replays: this series' page in Browse (its events and videos), when Browse has one.
+  const seriesKey = ({ lv: 'lv', eu: 'eu', ca: 'circuit', pa: 'pa' } as const)[s.id.slice(0, 2) as 'lv' | 'eu' | 'ca' | 'pa'];
+  const seriesYear = Number(s.name.slice(0, 4));
+  const seriesPage = seriesKey && seasonRows(seriesYear).some((r) => r.seriesKey === seriesKey) ? `/videos/series/${seriesYear}/${seriesKey}` : undefined;
   const status = (d: Day) => (d.id === HERO_DAY_ID ? state.streamMode : d.status);
   const all = events
     .filter((e) => e.seriesId === s.id)
@@ -1579,9 +1583,11 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
         <div className="mt-6">
           <div className="mb-3 flex items-end justify-between gap-3">
             <h3 className="text-base font-bold">Videos from this series</h3>
-            <Link to={`/videos/year/${s.name.slice(0, 4)}`} className="text-sm font-semibold text-muted hover:text-text">
-              All replays →
-            </Link>
+            {seriesPage && (
+              <Link to={seriesPage} className="text-sm font-semibold text-muted hover:text-text">
+                All replays →
+              </Link>
+            )}
           </div>
           <div className={rowGrid}>
             <BadgeScope videos={seriesVideos}>
