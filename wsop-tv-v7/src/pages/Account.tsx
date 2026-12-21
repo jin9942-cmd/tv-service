@@ -31,19 +31,16 @@ export function Account() {
 
   return (
     <Page className="max-w-4xl space-y-8">
-      <header>
-        <p className="label text-gold">Account</p>
-        <h1 className="mt-1 text-title font-black">Demo Viewer</h1>
-        <p className="text-sm text-muted">demo.viewer@example.com</p>
-      </header>
+      <h1 className="text-title font-black">Account</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {/* One card for who is signed in: the GGPass name and email, shown once (no separate header). */}
         <Card title="GGPASS">
           <div className="flex items-center gap-3">
             <GGPassMark className="size-8 text-sm" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{linked ? 'Signed in with GGPass' : 'Not connected'}</p>
-              <p className="text-xs text-muted">{state.scenario === 'restricted' ? 'Account restricted — contact GGPASS support' : 'demo.viewer@example.com'}</p>
+              <p className="font-semibold">Demo Viewer</p>
+              <p className="text-xs text-muted">{state.scenario === 'restricted' ? 'Account restricted — contact GGPASS support' : linked ? 'demo.viewer@example.com · Signed in with GGPass' : 'Not connected'}</p>
             </div>
             {linked ? (
               <Button size="sm" variant="ghost" onClick={() => toast('Opens your GGPass account (demo)')}>
@@ -143,7 +140,7 @@ function Membership() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         {next && (
-          <Button size="sm" variant="primary" onClick={() => nav('/plans')}>
+          <Button size="sm" variant="primary" onClick={() => nav('/wsop-plus', { state: { returnTo: '/account' } })}>
             {next === 'premium' ? 'Upgrade to Premium' : 'See WSOP+ plans'}
           </Button>
         )}
