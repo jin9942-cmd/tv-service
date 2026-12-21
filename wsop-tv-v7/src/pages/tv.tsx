@@ -88,6 +88,10 @@ function ChannelTabs({ active, now, onSelect }: { active: string; now: number; o
  * the actions beside them. It promotes fixed picks (this year's Main Event, the archive) and is independent of the
  * channel cards below.
  */
+/** The live slide's muted preview: a 30 s cut of the final-table footage from 3:20 (ft-hero.mp4 next to ft.mp4), so it
+ * opens on the table even where the host can't seek (#t=200 started at the black opening on Cloudflare). */
+const HERO_PREVIEW = /ft\.mp4$/.test(FOOTAGE.ft.url) ? FOOTAGE.ft.url.replace(/ft\.mp4$/, 'ft-hero.mp4') : `${FOOTAGE.ft.url}#t=200`;
+
 function PromoBanner() {
   const { state } = useApp();
   // `?slide=2` opens the banner on that slide, `?still` shows its photo without the preview video (reviews, captures).
@@ -213,7 +217,7 @@ function PromoBanner() {
         <div className="hero-photo relative aspect-[16/10] w-full md:absolute md:inset-y-0 md:right-8 md:aspect-auto md:w-[64%]">
           <img key={sl.img} src={sl.img} alt="" className="size-full object-cover" style={{ objectPosition: sl.pos }} />
           {/* Live slide: a muted preview of the broadcast plays over the photo. */}
-          {sl.preview && !params.has('still') && <video key="hero-preview" src={`${FOOTAGE.ft.url}#t=200`} poster={sl.img} muted autoPlay loop playsInline aria-hidden className="absolute inset-0 size-full object-cover" />}
+          {sl.preview && !params.has('still') && <video key="hero-preview" src={HERO_PREVIEW} poster={sl.img} muted autoPlay loop playsInline aria-hidden className="absolute inset-0 size-full object-cover" />}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent md:hidden" aria-hidden />
         </div>
       </div>
