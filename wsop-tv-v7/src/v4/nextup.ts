@@ -31,7 +31,7 @@ interface EventGroup {
 }
 
 /** A full broadcast (a day or flight), not a highlight or a short. */
-const isBroadcast = (x: Video) => x.kind !== 'clip' || (x.durationSec >= 3600 && !/highlight/i.test(x.title));
+export const isBroadcast = (x: Video) => x.kind !== 'clip' || (x.durationSec >= 3600 && !/highlight/i.test(x.title));
 
 /** Where a title sits in the event: Day 1A = 101, Day 2 = 200, Final Table = 1000 (+ session / part). */
 function stageRank(t: string): number | undefined {

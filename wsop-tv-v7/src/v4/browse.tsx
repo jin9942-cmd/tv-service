@@ -1009,7 +1009,7 @@ export function YearsRow() {
     </button>
   );
   return (
-    <HomeSection title="WSOP by Year" action={moreLink('/videos', 'All years')}>
+    <HomeSection title="WSOP by Year" action={moreLink('/videos', 'See all')}>
       {/* The years: this year (live) first, then the archive, then the Classics. */}
       <div className="hscroll items-center gap-2 pb-1" role="tablist" aria-label="Year">
         {yearChip(CURRENT_YEAR, !!liveVideo)}
@@ -1064,7 +1064,7 @@ export function YearsRow() {
 /** Bracelet Legends: the players with the most bracelets; each opens the player page in Browse. */
 export function LegendsRow() {
   return (
-    <HomeSection title="WSOP Players" action={moreLink('/videos/players', 'All players')}>
+    <HomeSection title="WSOP Players" action={moreLink('/videos/players', 'See all')}>
       <ul className="hscroll gap-3 [&>*]:w-[40%] sm:[&>*]:w-[calc((100%-2.25rem)/4)] lg:[&>*]:w-[calc((100%-5.25rem)/8)]">
         {LEGENDS.slice(0, 10).map((l) => (
           <li key={l.id}>
@@ -1232,7 +1232,7 @@ const ARCHIVE_FIX: Record<string, { title: string; winner?: string }> = {
 };
 
 /** Every player the demo knows by name: the legends, this year's players and the Main Event champions. */
-const ALL_PLAYER_NAMES = [...new Set([...LEGENDS.map((l) => l.name), ...players.map((p) => p.name), ...ARCHIVE.flatMap((y) => (y.champion ? [y.champion.name] : [])), ...Object.values(ARCHIVE_FIX).flatMap((f) => (f.winner ? [f.winner] : []))])].sort((a, b) =>
+export const ALL_PLAYER_NAMES = [...new Set([...LEGENDS.map((l) => l.name), ...players.map((p) => p.name), ...ARCHIVE.flatMap((y) => (y.champion ? [y.champion.name] : [])), ...Object.values(ARCHIVE_FIX).flatMap((f) => (f.winner ? [f.winner] : []))])].sort((a, b) =>
   a.localeCompare(b),
 );
 /** A player's country code: from the legends, this year's players or the Main Event champions. */
@@ -1398,7 +1398,7 @@ function SeriesBlock({ s }: { s: SeriesGroup }) {
           </div>
         </div>
         <Link to={`/videos/series/${s.year}/${s.seriesKey}`} className="shrink-0 text-sm font-semibold whitespace-nowrap text-muted hover:text-text">
-          See more →
+          See all →
         </Link>
       </div>
       {/* One row per series: its videos, event by event (the Main Event first, then the newest events). */}
@@ -1418,6 +1418,14 @@ function SeriesBlock({ s }: { s: SeriesGroup }) {
 /** A series' page (Browse > See more): every event of the series, newest first, each a row of its videos. */
 export function SeriesEventsPage() {
   const { year = '', series: key = '' } = useParams();
+  // Opened from Search with ?event=<key>: the page scrolls to that event (after the page's own scroll-to-top).
+  const [params] = useSearchParams();
+  const at = params.get('event');
+  useEffect(() => {
+    if (!at) return;
+    const t = window.setTimeout(() => document.getElementById(`event-${at}`)?.scrollIntoView({ block: 'start' }), 80);
+    return () => window.clearTimeout(t);
+  }, [at]);
   const g = seriesOf(seasonRows(Number(year)).filter((r) => r.seriesKey === key))[0];
   if (!g) return <Navigate to="/videos" replace />;
   const videos = g.events.reduce((n, r) => n + r.videos.length, 0);
@@ -1529,13 +1537,9 @@ export function EventVideoRow({ r, grid }: { r: SeasonRow; grid?: boolean }) {
   const gridVideos = r.videos;
   if (grid)
     return (
-      <section aria-label={r.title}>
+      <section aria-label={r.title} id={`event-${r.key}`} className="scroll-mt-24">
         <div className="mb-4">
-          <h3 className="text-base font-bold sm:text-lg">
-            <Link to={r.to} className="hover:underline hover:decoration-2 hover:underline-offset-4">
-              {r.title}
-            </Link>
-          </h3>
+          <h3 className="text-base font-bold sm:text-lg">{r.title}</h3>
           <p className="mt-0.5 text-sm text-muted">{`${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`}</p>
         </div>
         <BadgeScope videos={gridVideos}>
@@ -1551,11 +1555,7 @@ export function EventVideoRow({ r, grid }: { r: SeasonRow; grid?: boolean }) {
     <section aria-label={r.title}>
       {/* The event's name (opens the event page) and who won; the series line above already says where. */}
       <div className="mb-3">
-        <h3 className="text-base font-bold sm:text-lg">
-          <Link to={r.to} className="hover:underline hover:decoration-2 hover:underline-offset-4">
-            {r.title}
-          </Link>
-        </h3>
+        <h3 className="text-base font-bold sm:text-lg">{r.title}</h3>
         <p className="mt-0.5 text-sm text-muted">
           {`${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`}
         </p>

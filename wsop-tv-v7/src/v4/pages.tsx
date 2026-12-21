@@ -8,7 +8,7 @@ import { requiredTier } from '../data/policy';
 import { BackButton } from '../components/BackButton';
 import { DEMO_NOW } from '../lib/clock';
 import { Button, Icon, LiveTag, Page, cx } from '../components/ui';
-import { channelById, channels, programAt, programs, upNext, type LinearChannel } from '../data/channels';
+import { channelById, channels, programAt, upNext, type LinearChannel } from '../data/channels';
 import { HERO_DAY_ID, classicEvents, dayById, eventById, events, isClassicEvent, playerById, players, series, seriesById } from '../data/mock';
 import type { Day, TourEvent } from '../data/types';
 import { VENUE_TZ, fmtDate, fmtTime, tzAbbr } from '../lib/time';
@@ -104,7 +104,8 @@ function TitleView({ v }: { v: Video }) {
     nav(`/watch/${v.id}?play=1`);
   };
   const facts = [ref && fmtDate(ref.day.start, state.tz), v.durationSec > 0 && duration(v.durationSec), ref?.event.game, ref?.event.buyIn ? `Buy-in ${money(ref.event.buyIn)}` : undefined].filter(Boolean);
-  const suggested = suggestedFor(v, 12);
+  // Suggested on the detail page: 8 (at most 10); none → the section is hidden.
+  const suggested = suggestedFor(v, 8);
   return (
     <>
       <div className="relative overflow-hidden bg-black">
@@ -177,7 +178,7 @@ function FullPlayer({ v, live = false, liveEdge }: { v: Video; live?: boolean; l
   const { state } = useApp();
   // VOD: Suggested videos. Live and 24/7: what else is on now (open from the start on a channel) and what's coming up.
   const [panel, setPanel] = useState(false);
-  const next = live ? [] : suggestedFor(v, 12);
+  const next = live ? [] : suggestedFor(v, 10);
   // Up Next at the end: the same event's next video, else another event of the series (see ./nextup.ts). None → no
   // countdown, and Suggested opens so the viewer picks what's next.
   const after = live ? undefined : upNextOf(v, state.progress);
@@ -221,16 +222,18 @@ function FullPlayer({ v, live = false, liveEdge }: { v: Video; live?: boolean; l
   );
 }
 
-/** The live side panel of the full-screen player: events on air, the 24/7 channels, then what's coming up. */
+/**
+ * The live side panel of the full-screen player: two tabs named as the Home rails, "Live Now" (tournament broadcasts on
+ * air) and "24/7 Channels". No panel title and no "All"; the tab of what's playing opens first, and what's playing is
+ * marked in the list. Upcoming broadcasts and their reminders live on the Schedule, not here.
+ */
 function LivePanel({ current, onPick }: { current: Video; onPick: (id: string) => void }) {
   const { state } = useApp();
   const now = useTick(15_000);
   const events = catalog.filter((x) => isLive(x, state.streamMode));
   const chans = channels.map((c) => channelVideo(c.id, now)).filter((x): x is Video => !!x);
-  const upcoming = programs
-    .filter((p) => p.start > now && p.start < now + 6 * 3_600_000 && !BREAKS.includes(p.title))
-    .sort((a, b) => a.start - b.start)
-    .slice(0, 6);
+  const [tab, setTab] = useState<'live' | 'channels'>(current.kind === 'channel' ? 'channels' : 'live');
+  const list = tab === 'live' ? events : chans;
   const item = (x: Video) => {
     const on = x.id === current.id;
     return (
@@ -245,6 +248,7 @@ function LivePanel({ current, onPick }: { current: Video; onPick: (id: string) =
             )}
           </span>
           <span className="min-w-0">
+            {on && <span className="block text-[11px] font-bold tracking-wide text-gold-strong uppercase">Now watching</span>}
             <span className="line-clamp-2 text-sm leading-snug font-semibold group-hover:text-gold-strong">{x.title}</span>
             {x.kind === 'channel' && <span className="mt-0.5 block truncate text-xs text-white/60">{x.subtitle}</span>}
           </span>
@@ -252,44 +256,21 @@ function LivePanel({ current, onPick }: { current: Video; onPick: (id: string) =
       </li>
     );
   };
+  const tabBtn = (key: 'live' | 'channels', label: string) => (
+    <button role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={cx('h-9 rounded-full px-4 text-sm font-bold', tab === key ? 'bg-white text-black' : 'text-white/70 ring-1 ring-white/25 hover:text-white')}>
+      {label}
+    </button>
+  );
   return (
-    <aside aria-label="Live now" className="absolute top-0 right-0 bottom-16 z-10 flex w-[min(24rem,90vw)] flex-col rounded-bl-panel bg-black/90 pt-6 backdrop-blur">
-      <div className="flex-1 overflow-y-auto px-3 pb-6">
-        <h2 className="px-2 text-lg font-bold">Live now</h2>
-        {events.length > 0 && (
-          <>
-            <h3 className="mt-4 mb-1 px-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Events</h3>
-            <ul className="space-y-1">{events.map(item)}</ul>
-          </>
-        )}
-        <h3 className="mt-4 mb-1 px-2 text-xs font-semibold tracking-wide text-white/50 uppercase">24/7 Channels</h3>
-        <ul className="space-y-1">{chans.map(item)}</ul>
-        <h2 className="mt-6 px-2 text-lg font-bold">Coming up</h2>
-        <ol className="mt-2 divide-y divide-white/10 px-2">
-          {upcoming.map((p) => (
-            <ComingUpRow key={p.id} id={p.id} title={p.title} start={p.start} channel={channelById(p.channelId)?.name ?? ''} />
-          ))}
-        </ol>
+    <aside aria-label="Live Now and 24/7 Channels" className="absolute top-0 right-0 bottom-16 z-10 flex w-[min(24rem,90vw)] flex-col rounded-bl-panel bg-black/90 pt-5 backdrop-blur">
+      <div role="tablist" className="flex gap-2 px-5">
+        {tabBtn('live', 'Live Now')}
+        {tabBtn('channels', '24/7 Channels')}
+      </div>
+      <div className="mt-3 flex-1 overflow-y-auto px-3 pb-6">
+        {list.length ? <ul className="space-y-1">{list.map(item)}</ul> : <p className="px-2 py-6 text-sm text-white/60">{tab === 'live' ? 'Nothing is live right now.' : 'No channels on air.'}</p>}
       </div>
     </aside>
-  );
-}
-
-/** One program coming up on a 24/7 channel: when, what, where, and a reminder. */
-function ComingUpRow({ id, title, start, channel }: { id: string; title: string; start: number; channel: string }) {
-  const { state } = useApp();
-  const [on, toggle] = useReminder(`prog:${id}`, title);
-  return (
-    <li className="flex items-center gap-3 py-2 text-sm">
-      <span className="w-16 shrink-0 text-white/60 tnum">{fmtTime(start, state.tz)}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{title}</span>
-        <span className="block truncate text-xs text-white/50">{channel}</span>
-      </span>
-      <button onClick={toggle} aria-pressed={on} aria-label={on ? `Reminder set for ${title}` : `Remind me about ${title}`} title={on ? 'Reminder set' : 'Remind me'} className={cx('grid size-8 shrink-0 place-items-center rounded-full ring-1', on ? 'bg-gold/20 text-gold-strong ring-gold' : 'text-white/70 ring-white/25 hover:text-white')}>
-        <Icon name={on ? 'check' : 'bell'} size={14} />
-      </button>
-    </li>
   );
 }
 
@@ -721,7 +702,7 @@ const playerRowGrid = 'hscroll gap-3 [&>*]:w-[42%] sm:[&>*]:w-[calc((100%-3*0.75
 export function HallOfFameRow() {
   const list = HALL_OF_FAME.slice(0, 12);
   return (
-    <Section title="Poker Hall of Fame" action={more('/videos/players', 'All players')}>
+    <Section title="Poker Hall of Fame" action={more('/videos/players')}>
       <ul className={playerRowGrid}>
         {list.map((x) => (
           <li key={x.name} className="min-w-0">
@@ -738,7 +719,7 @@ function ContinueRow({ items, onRemove }: { items: { v: Video; sec: number }[]; 
   if (!items.length) return null;
   return (
     <Section title="Continue watching">
-      <ul className="hscroll gap-5 [&>*]:w-[78%] sm:[&>*]:w-[calc((100%-1.25rem)/2)] lg:[&>*]:w-[calc((100%-2.5rem)/3)]">
+      <Carousel label="Continue watching" className="gap-5 [&>*]:w-[78%] sm:[&>*]:w-[calc((100%-1.25rem)/2)] lg:[&>*]:w-[calc((100%-2.5rem)/3)]">
         {items.map(({ v, sec }) => {
           const pct = Math.min(100, Math.round((sec / v.durationSec) * 100));
           return (
@@ -767,7 +748,7 @@ function ContinueRow({ items, onRemove }: { items: { v: Video; sec: number }[]; 
             </li>
           );
         })}
-      </ul>
+      </Carousel>
     </Section>
   );
 }
@@ -839,7 +820,7 @@ function SeasonTiles() {
   // The Main Event final tables of the archive, then the channel's iconic moments.
   const finals = [...archiveFinals(), ...ytGroup('iconic')];
   return (
-    <Section title="WSOP Stories : @WSOP @Bracelet" action={more('/videos', 'View all')}>
+    <Section title="WSOP Stories : @WSOP @Bracelet" action={more('/videos')}>
       <Carousel className="gap-4 [&>*]:w-[70%] sm:[&>*]:w-[calc((100%-2*1rem)/3)] lg:[&>*]:w-[calc((100%-3*1rem)/4)]">
         <BadgeScope videos={finals}>
           {finals.map((v) => (
@@ -880,7 +861,7 @@ export function ArchivePage() {
 
 /** My List: the standard card, four across (same size as the rows around it). */
 function MyListRow({ videos }: { videos: Video[] }) {
-  return <VideoRow title="My List" videos={videos} action={more('/my-list', 'Go to My List')} />;
+  return <VideoRow title="My List" videos={videos} action={more('/my-list')} />;
 }
 
 // ---- curated collections ----------------------------------------------------------------------------
@@ -1002,7 +983,7 @@ function SeriesBanner() {
   const to = `/videos/series/${s.year}/${s.seriesKey}`;
   const events = seasonRows(s.year).filter((r) => r.seriesKey === s.seriesKey).length;
   return (
-    <Section title={BANNER.heading} action={more(to, 'View all')}>
+    <Section title={BANNER.heading}>
       <Link to={to} className="group relative grid overflow-hidden rounded-card border border-line bg-[#0b1530] transition-colors hover:border-white/40 sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <span className="relative block aspect-[16/7] overflow-hidden sm:aspect-auto sm:min-h-64">
           <img src={BANNER.art} alt="" className="absolute inset-0 size-full object-cover object-[50%_20%] transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -1012,9 +993,6 @@ function SeriesBanner() {
           <span className="min-w-0 flex-1">
             <span className="block font-display text-2xl leading-tight uppercase sm:text-3xl">{BANNER.title}</span>
             <span className="mt-2 block text-sm text-white/75">{BANNER.place} · {events} events · {s.videos.length} videos</span>
-          </span>
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black/60 ring-1 ring-white/25 group-hover:bg-white group-hover:text-black" aria-hidden>
-            <Icon name="chevron" size={18} />
           </span>
         </span>
       </Link>
@@ -1029,7 +1007,7 @@ function SeriesDayRow() {
     .flatMap((r) => r.videos);
   if (!videos.length) return null;
   return (
-    <Section title="Super Circuit Canada, Day by Day" action={more('/videos/series/2026/circuit', 'View all')}>
+    <Section title="Super Circuit Canada, Day by Day" action={more('/videos/series/2026/circuit')}>
       <ol className="hscroll gap-4 [&>*]:w-[78%] sm:[&>*]:w-[calc((100%-1rem)/2)] lg:[&>*]:w-[calc((100%-3*1rem)/4)]">
         <BadgeScope videos={videos}>
           {videos.map((v) => (
@@ -1083,7 +1061,8 @@ export function CollectionPage() {
 }
 
 
-const more = (to: string, label = 'More') => (
+/** A rail's link to everything in it: "See all" on every Home rail ("See more" is only for lists that grow in place). */
+const more = (to: string, label = 'See all') => (
   <Link to={to} className="text-sm font-semibold whitespace-nowrap text-muted hover:text-text">
     {label} →
   </Link>
@@ -1132,7 +1111,8 @@ export function MyListPage() {
         </button>
       ) : list.length ? (
         <div className={cx(rowGrid, 'mt-6')}>
-          <BadgeScope videos={list}>
+          {/* No New / Recently added badges on My List (Live still shows): it lists what was saved, newest save first. */}
+          <BadgeScope videos={[]}>
           {list.map((v) => (
             <VideoCard key={v.id} v={v} />
           ))}
@@ -1160,19 +1140,18 @@ export function LivePage() {
 
 // ---- Schedule ---------------------------------------------------------------------------------------
 
-const BREAKS = ['Coming Up', 'A continuación'];
 
 /** The series running now (none in the between-series preview). */
 export const runningSeries = (off: boolean) => (off ? undefined : series.find((s) => Date.parse(s.start) <= Date.now() && Date.now() <= Date.parse(s.end)));
 
 /** A reminder toggle (sign-in required), kept in `state.reminders` under `key`. */
-function useReminder(key: string, what: string) {
+function useReminder(key: string, _what: string) {
   const { state, set, toast, signedIn, requireLogin } = useApp();
   const on = state.reminders.includes(key);
   const toggle = () => {
     if (!signedIn) return requireLogin({ reason: 'Sign in to get a reminder.' });
     set((x) => ({ reminders: on ? x.reminders.filter((k) => k !== key) : [...x.reminders, key] }));
-    toast(on ? 'Reminder removed' : `We'll remind you before ${what} starts`);
+    toast(on ? 'Reminder removed' : `Reminder set. We'll notify you before the broadcast starts.`);
   };
   return [on, toggle] as const;
 }
@@ -1297,12 +1276,8 @@ function ThisSeason({ seriesId }: { seriesId?: string }) {
       else n.add(id);
       return n;
     });
-  // Order policy for the series: live on top (several → earliest start first), then upcoming (soonest first), then past at the bottom (most recent first).
-  const RANK = { live: 0, upcoming: 1, past: 2 } as const;
-  const ordered = [...SEASON].sort((a, b) => {
-    const ra = RANK[seriesState(a, now)], rb = RANK[seriesState(b, now)];
-    return ra - rb || (ra === 2 ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start));
-  });
+  // Series order: by start date, oldest first, whatever their status (not grouped by Live / Upcoming / Past).
+  const ordered = [...SEASON].sort((a, b) => a.start.localeCompare(b.start));
   return (
     <div className="mt-6 flex flex-col gap-3">
       {ordered.map((x) => (
@@ -1386,7 +1361,7 @@ function PastSeriesFold({ g, open, onToggle }: { g: SeriesGroup; open: boolean; 
 }
 
 /**
- * A past series' broadcast events: Main Event first, then the newest events, each with Watch on WSOP TV (its final
+ * A past series' broadcast events: Main Event first, then the newest events, each with Watch replay (its final
  * table, else its first broadcast). Ten rows, then Show all.
  */
 function PastEvents({ g }: { g: SeriesGroup }) {
@@ -1449,7 +1424,7 @@ function PastEventRow({ r }: { r: SeasonRow }) {
         {watch && (
           <Link to={`/watch/${watch.id}`}>
             <Button size="sm" variant="secondary" tabIndex={-1} className="whitespace-nowrap">
-              <Icon name="play" size={14} /> Watch on WSOP TV
+              <Icon name="play" size={14} /> Watch replay
             </Button>
           </Link>
         )}
@@ -1509,6 +1484,7 @@ function SeriesFold({ s, open, onToggle, now }: { s: SeriesStop; open: boolean; 
  */
 function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
   const { state } = useApp();
+  const [showAll, setShowAll] = useState(false);
   const st = seriesState(s, now);
   // No video row under a series: only the link "All videos from this series →" to its page in Browse (as past seasons).
   const seriesKey = ({ lv: 'lv', eu: 'eu', ca: 'circuit', pa: 'pa' } as const)[s.id.slice(0, 2) as 'lv' | 'eu' | 'ca' | 'pa'];
@@ -1519,24 +1495,17 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
     .filter((e) => e.seriesId === s.id)
     .flatMap((e) => e.days.map((d) => ({ e, d })))
     .sort((a, b) => a.d.start.localeCompare(b.d.start));
-  // At most 10 rows: a series with more broadcast days lists one row per event (live day, else final table, else last day).
+  // Every broadcast of the series (aired, live or scheduled). More than 10: the first 10 (live and upcoming first) and Show all.
   const MAX_ROWS = 10;
-  const pool =
-    all.length <= MAX_ROWS
-      ? all
-      : events
-          .filter((e) => e.seriesId === s.id)
-          .map((e) => {
-            const d = e.days.find((x) => isBroadcasting(status(x))) ?? e.days.find((x) => x.label === 'Final Table') ?? e.days[e.days.length - 1];
-            return { e, d };
-          });
+  const pool = all;
   // Order policy: live on top (several at once → by start time, then event number), then upcoming (soonest first),
-  // then aired at the bottom (newest first). The cap keeps every live row and cuts from the bottom.
+  // then aired at the bottom (newest first).
   const byStart = (a: ScheduleItem, b: ScheduleItem) => a.d.start.localeCompare(b.d.start) || a.e.number - b.e.number;
   const liveRows = pool.filter((x) => isBroadcasting(status(x.d))).sort(byStart);
   const upcomingRows = pool.filter((x) => status(x.d) === 'upcoming').sort(byStart);
   const airedRows = pool.filter((x) => status(x.d) === 'vod').sort((a, b) => b.d.start.localeCompare(a.d.start) || a.e.number - b.e.number);
-  const rows = [...liveRows, ...upcomingRows, ...airedRows].slice(0, Math.max(MAX_ROWS, liveRows.length));
+  const ordered = [...liveRows, ...upcomingRows, ...airedRows];
+  const rows = showAll ? ordered : ordered.slice(0, Math.max(MAX_ROWS, liveRows.length));
   const ahead = rows.filter((x) => status(x.d) !== 'vod');
   const earlier = rows.filter((x) => status(x.d) === 'vod');
   const table = (rows: ScheduleItem[]) => (
@@ -1582,6 +1551,13 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
       </div>
       {/* One table: a series that is over reads first day to last; a running one puts live and upcoming on top. */}
       {rows.length > 0 && table(ahead.length === 0 ? [...earlier].reverse() : rows)}
+      {ordered.length > MAX_ROWS && (
+        <div className="mt-3 text-center">
+          <Button size="sm" variant="outline" onClick={() => setShowAll((x) => !x)} aria-expanded={showAll}>
+            {showAll ? 'Show fewer' : `Show all ${ordered.length} broadcasts`}
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -1626,10 +1602,10 @@ function BroadcastRow({ e, d, st, venueTz }: ScheduleItem & { st: Day['status'];
             <Icon name={on ? 'check' : 'bell'} size={14} /> {on ? 'Reminder set' : 'Remind me'}
           </Button>
         ) : (
-          // On demand: Watch on WSOP TV (grey, so Watch live stays the one red button in the table).
+          // On demand: Watch replay (grey, so Watch live stays the one red button in the table).
           <Link to={`/watch/${d.id}`}>
             <Button size="sm" variant="secondary" tabIndex={-1} className="whitespace-nowrap">
-              <Icon name="play" size={14} /> Watch on WSOP TV
+              <Icon name="play" size={14} /> Watch replay
             </Button>
           </Link>
         )}

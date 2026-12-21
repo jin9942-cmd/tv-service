@@ -77,7 +77,7 @@ export type CardSize = 'lg' | 'md' | 'sm';
  * The video card. Over the picture: the badge (Live / New / Recently added), the runtime, and on hover a short muted
  * preview with two controls only, Play and Add to My List.
  */
-export function VideoCard({ v, progress, onRemove, className, reason, size = 'md', href, onOpen }: { v: Video; progress?: number; /** Continue Watching: show a remove (×) button. */ onRemove?: () => void; className?: string; /** Why it's here, under the title (e.g. "Because you follow …"). */ reason?: string; size?: CardSize; /** Where the card goes (default: the video's page). */ href?: string; /** Runs on click before the link opens (e.g. enter full screen). */ onOpen?: () => void }) {
+export function VideoCard({ v, progress, onRemove, className, reason, size = 'md', href, onOpen, status }: { v: Video; /** Search: the broadcast's status label (Live, Upcoming, Replay) in place of the badge. */ status?: 'Live' | 'Upcoming' | 'Replay'; progress?: number; /** Continue Watching: show a remove (×) button. */ onRemove?: () => void; className?: string; /** Why it's here, under the title (e.g. "Because you follow …"). */ reason?: string; size?: CardSize; /** Where the card goes (default: the video's page). */ href?: string; /** Runs on click before the link opens (e.g. enter full screen). */ onOpen?: () => void }) {
   const { state } = useApp();
   const list = useMyList();
   const own = badgeFor(v, state.streamMode);
@@ -100,6 +100,7 @@ export function VideoCard({ v, progress, onRemove, className, reason, size = 'md
   };
   const round = 'grid size-9 place-items-center rounded-full shadow-lg transition-transform hover:scale-105';
   const to = href ?? `/watch/${v.id}`;
+  const watchedShare = state.progress[v.id] && v.durationSec > 0 ? state.progress[v.id] / v.durationSec : undefined;
   return (
     <div className={cx('group relative min-w-0', className)} onMouseEnter={enter} onMouseLeave={leave}>
       <div className="relative aspect-video overflow-hidden rounded-card bg-surface-2">
@@ -107,7 +108,11 @@ export function VideoCard({ v, progress, onRemove, className, reason, size = 'md
           <img src={v.thumb} style={artStyle({ pos: v.thumbPos, fit: v.thumbFit })} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
           {preview && v.media && <video src={`${v.media.url}#t=${v.media.start}`} muted autoPlay playsInline loop className="absolute inset-0 size-full object-cover" aria-hidden />}
         </Link>
-        {badge && <CardBadge b={badge} className="pointer-events-none absolute top-2 left-2" />}
+        {status ? (
+          <span className={cx('label pointer-events-none absolute top-2 left-2 rounded-[4px] px-1.5 py-0.5 text-[10px]', status === 'Live' ? 'bg-live text-white' : 'bg-black/75 text-white ring-1 ring-white/50')}>{status}</span>
+        ) : (
+          badge && <CardBadge b={badge} className="pointer-events-none absolute top-2 left-2" />
+        )}
         {/* Runtime on the artwork (not for live or 24/7 channels, which have no fixed length). */}
         {!live && v.kind !== 'channel' && v.durationSec > 0 && <span className="pointer-events-none absolute right-2 bottom-2 rounded-[4px] bg-black/80 px-1.5 py-0.5 text-[11px] font-semibold text-white tnum">{duration(v.durationSec)}</span>}
         {onRemove && (
@@ -131,9 +136,10 @@ export function VideoCard({ v, progress, onRemove, className, reason, size = 'md
             </button>
           )}
         </div>
-        {progress !== undefined && (
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/15">
-            <i className="block h-full bg-gold" style={{ width: `${Math.min(100, Math.round(progress * 100))}%` }} />
+        {/* Progress: always when given (Continue Watching, My List); on any other card, on hover once the video was watched. */}
+        {(progress ?? watchedShare) !== undefined && (
+          <span className={cx('pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/15', progress === undefined && 'opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100')}>
+            <i className="block h-full bg-gold" style={{ width: `${Math.min(100, Math.round((progress ?? watchedShare ?? 0) * 100))}%` }} />
           </span>
         )}
       </div>
