@@ -1510,14 +1510,7 @@ function SeriesFold({ s, open, onToggle, now }: { s: SeriesStop; open: boolean; 
 function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
   const { state } = useApp();
   const st = seriesState(s, now);
-  // Recommended from this series: its latest replays, then its key hands (four in all).
-  const ofSeries = catalog.filter((v) => v.eventId && eventById(v.eventId)?.seriesId === s.id && !isLive(v, state.streamMode));
-  // The 2026 series: the WSOP channel's real uploads of it (its broadcasts here are schedule entries, not files).
-  const seriesVideos = s.id === 'lv26' ? ytGroup('season26').slice(0, 4) : [...ofSeries.filter((v) => v.kind === 'broadcast').reverse().slice(0, 2), ...ofSeries.filter((v) => v.kind === 'clip').slice(0, 2)];
-  // All replays: this series' page in Browse (its events and videos), when Browse has one.
-  const seriesKey = ({ lv: 'lv', eu: 'eu', ca: 'circuit', pa: 'pa' } as const)[s.id.slice(0, 2) as 'lv' | 'eu' | 'ca' | 'pa'];
-  const seriesYear = Number(s.name.slice(0, 4));
-  const seriesPage = seriesKey && seasonRows(seriesYear).some((r) => r.seriesKey === seriesKey) ? `/videos/series/${seriesYear}/${seriesKey}` : undefined;
+  // The Schedule lists broadcasts only: no video row and no All replays link under a series (removed on request).
   const status = (d: Day) => (d.id === HERO_DAY_ID ? state.streamMode : d.status);
   const all = events
     .filter((e) => e.seriesId === s.id)
@@ -1578,30 +1571,9 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
         <p className="text-sm text-muted">
           {st === 'past' ? 'Every broadcast is on demand. ' : ''}Times in your time zone ({tzAbbr(state.tz, new Date(now))}), with local time in {s.city.split(',')[0]}.
         </p>
-        {/* A series that is over: no extra button here; its Videos row below carries the one All replays → link. */}
       </div>
       {/* One table: a series that is over reads first day to last; a running one puts live and upcoming on top. */}
       {rows.length > 0 && table(ahead.length === 0 ? [...earlier].reverse() : rows)}
-      {/* The series' videos: newest replays and key hands, with what they are and how long they run. */}
-      {seriesVideos.length > 0 && (
-        <div className="mt-6">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <h3 className="text-base font-bold">Videos from this series</h3>
-            {seriesPage && (
-              <Link to={seriesPage} className="text-sm font-semibold text-muted hover:text-text">
-                All replays →
-              </Link>
-            )}
-          </div>
-          <div className={rowGrid}>
-            <BadgeScope videos={seriesVideos}>
-            {seriesVideos.map((v) => (
-              <VideoCard key={v.id} v={v} />
-            ))}
-            </BadgeScope>
-          </div>
-        </div>
-      )}
     </>
   );
 }
