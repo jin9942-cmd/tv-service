@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AppProvider } from './state/app';
 import { Layout } from './components/Layout';
 import { ArchiveEventPage, EventChronicle, NamedPlayerPage, PlayerPage, SeriesEventsPage, YearRedirect } from './v4/browse';
@@ -6,16 +6,20 @@ import { ArchivePage, ChannelRedirect, CollectionPage, EventPage, LivePage, MyLi
 import { TvHome, TvHowToWatch, TvShowDetail, TvShows } from './pages/tv';
 import { TvClassic } from './pages/poker';
 import { SeriesList } from './pages/Series';
-import { Players, PlayerProfile } from './pages/Players';
 import { Hands } from './pages/Hands';
 import { Account } from './pages/Account';
 import { NotFound } from './pages/NotFound';
 import { GGPassFlow } from './features/auth/GGPassFlow';
-import { Plans } from './features/auth/Plans';
 import { WsopPlusPage } from './features/auth/WsopPlusPage';
 import { Devices } from './features/auth/Devices';
 import { Search } from './pages/Search';
 import { MembershipCheck, WsopPlusJoin } from './features/membership/WsopPlus';
+
+/** Old /players/:id links → the player page Browse uses. */
+function PlayerRedirect() {
+  const { playerId = '' } = useParams();
+  return <Navigate to={`/videos/players/${playerId}`} replace />;
+}
 
 // Hash routing keeps deep links working on static hosting (GitHub Pages sub-path) without a server fallback.
 export default function App() {
@@ -64,14 +68,15 @@ export default function App() {
             <Route path="series" element={<SeriesList />} />
             <Route path="events" element={<Navigate to="/videos/replays" replace />} />
             <Route path="events/:eventId" element={<EventPage />} />
-            <Route path="players" element={<Players />} />
-            <Route path="players/:playerId" element={<PlayerProfile />} />
+            {/* The older player pages (with Follow) are gone: every player link opens the player page Browse uses. */}
+            <Route path="players" element={<Navigate to="/videos/players" replace />} />
+            <Route path="players/:playerId" element={<PlayerRedirect />} />
             <Route path="hands" element={<Hands />} />
             <Route path="archive" element={<Navigate to="/videos/replays?series=classics" replace />} />
             <Route path="highlights" element={<Navigate to="/videos" replace />} />
             <Route path="classics/:classicId" element={<TvClassic />} />
             <Route path="account" element={<Account />} />
-            <Route path="plans" element={<Plans />} />
+            <Route path="plans" element={<Navigate to="/wsop-plus" replace />} />
             <Route path="wsop-plus" element={<WsopPlusPage />} />
             <Route path="devices" element={<Devices />} />
             <Route path="search" element={<Search />} />
