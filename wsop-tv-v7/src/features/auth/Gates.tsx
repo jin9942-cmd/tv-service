@@ -48,7 +48,7 @@ export function PlaybackGate({ gate, returnTo, required = 'basic' }: { gate: Exc
             </>
           }
         >
-          <Button variant="primary" size="lg" onClick={() => nav('/plans', { state: { returnTo, required: need } })}>
+          <Button variant="primary" size="lg" onClick={() => nav('/wsop-plus', { state: { returnTo, required: need } })}>
             See WSOP+ plans
           </Button>
         </Panel>

@@ -3,7 +3,7 @@
 // Basic and Premium, the FAQ, and the closing band. Get Started goes through the WSOP+ join mock and comes back; nothing
 // is charged in the demo.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { memberTier, useApp } from '../../state/app';
 import type { PaidTier } from '../../data/policy';
 import { Icon, cx } from '../../components/ui';
@@ -67,9 +67,11 @@ export function WsopPlusPage() {
   const { state, signedIn, requireLogin } = useApp();
   const nav = useNavigate();
   const have = memberTier(state);
+  // The one plans page: "See WSOP+ plans" (paywall, Account) opens here too, and joining returns to where it came from.
+  const back = (useLocation().state as { returnTo?: string } | null)?.returnTo ?? '/wsop-plus';
   const start = (tier: PaidTier) => {
     if (!signedIn) return requireLogin({ reason: 'WSOP+ runs on your GGPass account. Sign in first, then choose a membership.', returnTo: '/wsop-plus' });
-    nav(`/wsop-plus/join?${new URLSearchParams({ tier, return: '/wsop-plus' })}`);
+    nav(`/wsop-plus/join?${new URLSearchParams({ tier, return: back })}`);
   };
   return (
     <>
