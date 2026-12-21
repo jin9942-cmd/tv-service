@@ -37,7 +37,7 @@ function LiveTabs({ active }: { active: 'tournaments' | 'channels' }) {
     cx('-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition-colors duration-150', on ? 'border-gold text-text' : 'border-transparent text-muted hover:text-text');
   return (
     <div className="border-b border-line bg-bg">
-      <nav className="mx-auto flex max-w-[96rem] items-center gap-1 px-gutter sm:px-6 lg:px-8" aria-label="Live">
+      <nav className="mx-auto flex max-w-content items-center gap-1 px-gutter sm:px-6 lg:px-8" aria-label="Live">
         <Link to="/live" className={tab(active === 'tournaments')} aria-current={active === 'tournaments' ? 'page' : undefined}>
           Tournaments
         </Link>
@@ -92,7 +92,7 @@ function LiveScreen({ dayId, startAt = null, clipId = null }: { dayId?: string; 
     return (
       <div>
         <section className="border-b border-line bg-surface/60" aria-label="Replay">
-          <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-3 px-gutter py-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-3 px-gutter py-4 sm:px-6 lg:px-8">
             <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
               <Link to="/archive" className="hover:text-text">
                 Archive
@@ -142,7 +142,7 @@ function LiveScreen({ dayId, startAt = null, clipId = null }: { dayId?: string; 
       <LiveTabs active="tournaments" />
       {/* tournament strip */}
       <section className="border-b border-line bg-surface/60" aria-label="Tournaments">
-        <div className="mx-auto max-w-[96rem] px-gutter py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-content px-gutter py-4 sm:px-6 lg:px-8">
           <div className="mb-3 flex items-center justify-between">
             <p className="label text-text/80">Tournaments</p>
             <Link to="/schedule" className="text-sm font-semibold text-muted hover:text-text">

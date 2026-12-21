@@ -50,7 +50,7 @@ export function requiredTier(access: Access, includedFrom: IncludedFrom, live = 
 
 /** What each tier gets on WSOP TV, derived from the setting above (for the plan comparison). */
 export function tvCoverage(tier: Exclude<Tier, 'free'>, includedFrom: IncludedFrom): string[] {
-  if (tier === 'wsopFree') return ['Free highlight clips', 'Selected classics, replays and hands', 'Follow players, reminders, My List'];
+  if (tier === 'wsopFree') return ['Free highlight clips', 'Selected classics, replays and hands', 'Reminders and My List'];
   const all = ['Every live table, incl. final tables', 'Full archive of replays', 'Hand-by-hand replays and clips'];
   if (tier === 'premium') return all;
   if (includedFrom === 'basic') return all;

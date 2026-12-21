@@ -5,7 +5,7 @@
 export type StreamStatus = 'live' | 'delayed' | 'vod' | 'upcoming' | 'late' | 'interrupted';
 /** Who can play a piece of content: anyone, any signed-in GGPASS account, or subscribers only. */
 export type Access = 'free' | 'signin' | 'subscriber';
-export type DayLabel = 'Day 1A' | 'Day 1B' | 'Day 1C' | 'Day 1D' | 'Day 2' | 'Day 2ABC' | 'Day 2D' | 'Day 3' | 'Day 4' | 'Day 5' | 'Day 6' | 'Day 7' | 'Day 8' | 'Final Table';
+export type DayLabel = 'Day 1A' | 'Day 1B' | 'Day 1C' | 'Day 1D' | 'Day 2' | 'Day 2A' | 'Day 2B' | 'Day 2C' | 'Day 2ABC' | 'Day 2D' | 'Day 3' | 'Day 4' | 'Day 5' | 'Day 6' | 'Day 7' | 'Day 8' | 'Final Table';
 export type HandType = 'bluff' | 'herocall' | 'cooler' | 'badbeat' | 'bigpot' | 'winning';
 
 export interface Player {

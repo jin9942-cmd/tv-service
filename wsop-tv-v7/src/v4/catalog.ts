@@ -1,7 +1,7 @@
 // v4 — one catalog of everything playable (broadcast days, classics, hand clips, 24/7 channels). Cards, the detail
 // popup, the common player, related videos and tag pages all read from here, so every video looks and behaves the same.
 import { archiveRelated, archiveVideo } from './archive';
-import { archive, classicEvents, dayById, events, finalTableSeats, hands, playerById, seatsFor, seriesById } from '../data/mock';
+import { classicEvents, dayById, events, finalTableSeats, hands, playerById, seatsFor, seriesById } from '../data/mock';
 import { channelById, channels, programAt } from '../data/channels';
 import type { Access, Day, Hand, TourEvent } from '../data/types';
 import { FOOTAGE, tableVideo, thumbFor } from '../lib/media';
@@ -123,14 +123,13 @@ const dayLine = (e: TourEvent, d: Day) =>
   d.label === 'Final Table' ? `${entries(e)} · ${shortMoney(e.firstPrize)} to the winner` : `${new Date(d.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: VENUE_TZ })} · ${entries(e)}`;
 
 /**
- * Recap titles, as NBA titles its videos (the player and what happened first): a decided final table leads with its
- * winner ("Michael Wang wins the $10,000 Pot-Limit Omaha Championship"); the live Main Event final table says who
- * leads and how many are left; other days keep the event and the day. Facts only: winners and the leader are data.
+ * Titles name the event and the broadcast ("$10,000 Pot-Limit Omaha Championship · Final Table"). Never the winner:
+ * a title shows up before the video is watched (cards, Continue Watching), so the result stays out of it. The live
+ * Main Event final table may say who leads and how many are left (it isn't decided).
  */
 function recapTitle(e: TourEvent, d: Day): string {
   const name = e.seriesId === 'classics' ? e.name.replace(/ Final Table$/, '') : short(e);
   if (d.label !== 'Final Table') return `${name} · ${d.label}`;
-  if (e.winnerId) return `${playerById(e.winnerId).name} wins the ${name}`;
   if (d.id === HERO_DAY && e.leaderId) return `${name} Final Table · ${playerById(e.leaderId).name.split(' ').slice(-1)[0]} leads, ${e.remaining} left`;
   return `${name} · Final Table`;
 }
@@ -142,7 +141,6 @@ export function stageOf(v: Video): string {
 
 function dayVideo(e: TourEvent, d: Day, i: number): Video {
   const classic = e.seriesId === 'classics';
-  const a = classic ? archive.find((x) => `classic-${x.id}` === e.id) : undefined;
   const v = tableVideo(i);
   return {
     id: d.id,
@@ -151,7 +149,7 @@ function dayVideo(e: TourEvent, d: Day, i: number): Video {
     // The line under the title says why it's worth watching: a final table's field and first prize; another day's date and field.
     subtitle: dayLine(e, d),
     description: classic
-      ? `${a?.subtitle ?? ''}. The full final table from the ${e.name.slice(0, 4)} WSOP, edited for on-demand viewing.`
+      ? `The full final table from the ${e.name.slice(0, 4)} WSOP, edited for on-demand viewing.`
       : d.label === 'Final Table'
         ? `The final table of the ${short(e)} — ${e.entrants.toLocaleString('en-US')} entries, ${money(e.firstPrize)} and the bracelet to the winner.`
         : `${d.label} of the ${short(e)}, from the feature table.`,

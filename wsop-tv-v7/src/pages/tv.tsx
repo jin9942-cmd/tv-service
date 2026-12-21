@@ -287,7 +287,7 @@ export function TvSchedule() {
   const [day, setDay] = useState(0);
   const list = programsFor(ch.id).filter((p) => dayKey(p.start, state.tz) === days[day] && p.end > now - 3 * 3_600_000 && !isBreak(p));
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <h1 className="text-title">Schedule</h1>
       <p className="mt-1 text-sm text-muted">All times in your time zone.</p>
       <div className="mt-5">

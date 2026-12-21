@@ -390,7 +390,7 @@ export function YearPage() {
   const mainHref = main && (main.live && main.video ? `/watch/${main.video}` : main.video ? `/watch/${main.video}?play=1` : main.to);
   const playable = (v: Video) => (isLive(v, streamMode) ? {} : playsFull(v));
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {back(isMainSeries ? '/videos' : `/videos/year/${y}`)}
       <p className="mt-3 text-xs font-bold tracking-wide text-gold-strong uppercase">{isMainSeries ? `${y} season` : current.name}</p>
       <h1 className="mt-1 text-title">{titleOf(current)}</h1>
@@ -649,7 +649,7 @@ export function PlayerPage() {
     .sort((a, b) => b - a)
     .map((y) => ({ y, rows: finals.filter((x) => yearOfEvent(x.e) === y).sort((p1, p2) => p1.r.place - p2.r.place) }));
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {back('/videos')}
       <header className="mt-4 flex flex-wrap items-center gap-5">
         <Avatar name={p.name} hue={p.hue} size={96} photo={p.photo} ring />
@@ -734,7 +734,7 @@ function LegendPage({ l }: { l: Legend }) {
   const [allResults, setAllResults] = useState(false);
   const shownResults = allResults ? results : results.slice(0, 10);
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {back('/videos')}
       <header className="mt-4 flex flex-wrap items-center gap-5">
         <Avatar name={l.name} hue={l.hue} size={96} photo={photoOf(l.name) ?? hofPhoto(l.name)} ring />
@@ -833,7 +833,7 @@ export function EventChronicle() {
   const years = chronicle(slug);
   const liveMain = slug === 'main-event' ? events.find((e) => e.id === 'lv-main') : undefined;
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {back('/videos')}
       <h1 className="mt-3 text-title">{r.name}</h1>
       <p className="mt-1 text-sm text-muted">{r.blurb}</p>
@@ -1280,7 +1280,7 @@ export function seasonRows(year = CURRENT_YEAR): SeasonRow[] {
       const number = main && key === 'lv' && mine ? mine.number : e.number;
       const name = mine ? mine.name.replace(' World Championship', '') : e.name;
       const title = fix?.title ?? `${number != null ? `#${number} · ` : ''}${name}`;
-      items.push({ n: main ? 999 : (e.number ?? 0), row: { key: e.id, to: `/videos/event/${e.id}`, title, note: [label, winner && `Won by ${winner}`].filter(Boolean).join(' · '), videos, type, players: playersIn(winner, videos), series: label, seriesKey: key, year, winner } });
+      items.push({ n: main ? 999 : (e.number ?? 0), row: { key: e.id, to: `/videos/event/${e.id}`, title, note: label, videos, type, players: playersIn(winner, videos), series: label, seriesKey: key, year, winner } });
     }
     // Newest first within a series: its Main Event (decided last), then the higher event numbers.
     items.sort((a, b) => b.n - a.n);
@@ -1334,7 +1334,7 @@ function rows2026(): SeasonRow[] {
   return SEASON_2026.flatMap((s) =>
     s.events.map((e) => {
       const videos = e.ids.map((id) => videoById(id.startsWith('mock.') ? id : `yt.${id}`)).filter((v): v is Video => !!v);
-      return { key: e.id, to: `/videos/series/2026/${s.key}`, title: e.title, note: [s.label, e.winner && `Won by ${e.winner}`].filter(Boolean).join(' · '), videos, type: typeOf(2026, s.key), players: playersIn(e.winner, videos), series: s.label, seriesKey: s.key, year: 2026, winner: e.winner };
+      return { key: e.id, to: `/videos/series/2026/${s.key}`, title: e.title, note: s.label, videos, type: typeOf(2026, s.key), players: playersIn(e.winner, videos), series: s.label, seriesKey: s.key, year: 2026, winner: e.winner };
     }),
   ).filter((r) => r.videos.length);
 }
@@ -1422,7 +1422,7 @@ export function SeriesEventsPage() {
   if (!g) return <Navigate to="/videos" replace />;
   const videos = g.events.reduce((n, r) => n + r.videos.length, 0);
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {back('/videos')}
       <div className="mt-3">
         <SeriesBadge s={g} />
@@ -1490,7 +1490,7 @@ export function NamedPlayerPage() {
   const vs = playerVideos(n);
   const cc = ccOf(n);
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <button onClick={() => (window.history.length > 1 ? nav(-1) : nav('/videos'))} className="text-sm text-muted hover:text-text">
         ← Back
       </button>
@@ -1498,7 +1498,7 @@ export function NamedPlayerPage() {
         {cc && <Flag cc={cc} className="mb-2 block h-5" />}
         <h1 className="text-title">{n}</h1>
       </header>
-      <div className="mt-8">{vs.length ? <VideoGridBlock title="Videos" sub={`${vs.length} video${vs.length === 1 ? '' : 's'}`} videos={vs} /> : <p className="rounded-card border border-line bg-surface p-5 text-sm text-muted">No videos of {n} yet.</p>}</div>
+      <div className="mt-8">{vs.length ? <VideoGridBlock title="Videos" sub={`${vs.length} video${vs.length === 1 ? '' : 's'}`} videos={vs} /> : <PlayerEmpty name={n} />}</div>
     </Page>
   );
 }
@@ -1536,7 +1536,7 @@ export function EventVideoRow({ r, grid }: { r: SeasonRow; grid?: boolean }) {
               {r.title}
             </Link>
           </h3>
-          <p className="mt-0.5 text-sm text-muted">{[r.winner && `Won by ${r.winner}`, `${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</p>
+          <p className="mt-0.5 text-sm text-muted">{`${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`}</p>
         </div>
         <BadgeScope videos={gridVideos}>
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
@@ -1557,7 +1557,7 @@ export function EventVideoRow({ r, grid }: { r: SeasonRow; grid?: boolean }) {
           </Link>
         </h3>
         <p className="mt-0.5 text-sm text-muted">
-          {[r.winner && `Won by ${r.winner}`, `${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+          {`${r.videos.length} video${r.videos.length === 1 ? '' : 's'}`}
         </p>
       </div>
       <Carousel className="gap-4 [&>*]:w-[70%] sm:[&>*]:w-[calc((100%-2*1rem)/3)] lg:[&>*]:w-[calc((100%-3*1rem)/4)]">
@@ -1638,11 +1638,25 @@ function videoTime(v: Video): number {
   return ref ? Date.parse(ref.day.start) : 0;
 }
 
+/** A player with no videos yet: say so, and offer the way back to Browse (never a blank page). */
+function PlayerEmpty({ name }: { name: string }) {
+  return (
+    <section aria-label="Videos" className="flex flex-col items-center gap-2 rounded-panel border border-dashed border-line-strong px-6 py-14 text-center" role="status">
+      <Icon name="play" size={28} className="text-subtle" />
+      <p className="mt-1 text-lg font-semibold">No videos yet</p>
+      <p className="max-w-md text-sm text-muted">Videos featuring {name} will appear here once they’re added.</p>
+      <Link to="/videos" className="mt-4 inline-flex h-10 items-center rounded-full border border-line-strong px-5 text-sm font-bold hover:border-white/60">
+        Browse all videos
+      </Link>
+    </section>
+  );
+}
+
 /** A player's page: all their videos laid out, newest first by default, or oldest first. */
 function PlayerVideosBlock({ name }: { name: string }) {
   const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
   const vs = playerVideos(name);
-  if (!vs.length) return null;
+  if (!vs.length) return <PlayerEmpty name={name} />;
   const sorted = vs.map((v, i) => ({ v, i, t: videoTime(v) })).sort((a, b) => (order === 'newest' ? b.t - a.t : a.t - b.t) || a.i - b.i).map((x) => x.v);
   return (
     <section aria-label="Videos">

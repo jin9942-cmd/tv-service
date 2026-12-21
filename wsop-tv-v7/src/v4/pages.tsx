@@ -18,6 +18,7 @@ import { MyListButton } from '../features/library/listActions';
 import { NotFound } from '../pages/NotFound';
 import { About, BadgeScope, EYEBROW, TagList, VideoCard, VideoRow, listKind, rowGrid } from './detail';
 import { Player } from './Player';
+import { suggestedFor, upNextOf } from './nextup';
 import { BrowseAll, seasonPhoto, seasonRows, seasonSeries, seriesPlaylist, WsopLegendsRow, type SeasonRow, type SeriesGroup } from './browse';
 import { Carousel } from './carousel';
 /** This year's season (the live series). */
@@ -103,7 +104,7 @@ function TitleView({ v }: { v: Video }) {
     nav(`/watch/${v.id}?play=1`);
   };
   const facts = [ref && fmtDate(ref.day.start, state.tz), v.durationSec > 0 && duration(v.durationSec), ref?.event.game, ref?.event.buyIn ? `Buy-in ${money(ref.event.buyIn)}` : undefined].filter(Boolean);
-  const suggested = relatedTo(v, 8);
+  const suggested = suggestedFor(v, 12);
   return (
     <>
       <div className="relative overflow-hidden bg-black">
@@ -176,7 +177,10 @@ function FullPlayer({ v, live = false, liveEdge }: { v: Video; live?: boolean; l
   const { state } = useApp();
   // VOD: Suggested videos. Live and 24/7: what else is on now (open from the start on a channel) and what's coming up.
   const [panel, setPanel] = useState(false);
-  const next = live ? [] : relatedTo(v, 10);
+  const next = live ? [] : suggestedFor(v, 12);
+  // Up Next at the end: the same event's next video, else another event of the series (see ./nextup.ts). None → no
+  // countdown, and Suggested opens so the viewer picks what's next.
+  const after = live ? undefined : upNextOf(v, state.progress);
   // Picking from Suggested: VOD keeps playing full screen; a live broadcast opens its live player.
   const pick = (x: Video) => {
     setPanel(false);
@@ -189,7 +193,7 @@ function FullPlayer({ v, live = false, liveEdge }: { v: Video; live?: boolean; l
         <Icon name="close" size={20} />
       </button>
       <div className="w-full" style={{ maxWidth: 'calc(100vh * 16 / 9)' }}>
-        <Player v={v} live={live} liveEdge={liveEdge} heading={v.kind === 'channel' ? `${v.subtitle} · ${v.title}` : v.title} upNext={next.length || live ? { open: panel, toggle: () => setPanel((p) => !p) } : undefined} />
+        <Player v={v} live={live} liveEdge={liveEdge} heading={v.kind === 'channel' ? `${v.subtitle} · ${v.title}` : v.title} upNext={next.length || live ? { open: panel, toggle: () => setPanel((p) => !p) } : undefined} next={after} onNext={after ? () => pick(after) : undefined} onEnded={after ? undefined : () => setPanel(true)} />
       </div>
       {panel && live && <LivePanel current={v} onPick={(id) => nav(`/watch/${id}`, { replace: true })} />}
       {/* Suggested: videos in a side panel over the player. */}
@@ -321,7 +325,7 @@ function UpcomingView({ e, d }: { e: TourEvent; d: Day }) {
     [t.s, 'Sec'],
   ];
   return (
-    <Page className="max-w-[96rem] py-4 sm:py-6">
+    <Page className="py-4 sm:py-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           <div className="relative aspect-video overflow-hidden rounded-panel bg-black">
@@ -427,7 +431,7 @@ function WatchView({ v, live, liveEdge, channelId, now }: { v: Video; live: bool
   };
   const related = relatedTo(v, 10);
   return (
-    <Page className="max-w-[96rem] py-4 sm:py-6">
+    <Page className="py-4 sm:py-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           {/* The holder keeps the player's space while it's docked, so the page doesn't jump. */}
@@ -571,7 +575,7 @@ export function TagPage() {
   const { tag, videos } = byTag(slug);
   if (!tag) return <NotFound />;
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <p className="text-sm text-muted">Tag</p>
       <h1 className="mt-1 text-title">#{tag.label}</h1>
       <p className="mt-1 text-sm text-muted">
@@ -594,7 +598,7 @@ export function TagPage() {
 /** Browse: one page, no Years / Players split (the old /videos/players address lands here too). */
 export function VideosPage(_: { tab?: 'years' | 'players' }) {
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <h1 className={PAGE_TITLE}>Browse</h1>
       <BrowseAll />
     </Page>
@@ -825,7 +829,7 @@ const archiveFinals = (): Video[] =>
       const days = broadcastsOf(ref);
       const i = ref.event.days.findIndex((d) => /final/i.test(d.label));
       const v = days[i >= 0 ? i : days.length - 1];
-      return v ? ({ ...v, title: `${y.year} Main Event Final Table`, subtitle: y.champion ? `Won by ${y.champion.name}` : v.subtitle, thumb: seasonPhoto(y.year), thumbPos: '50% 50%', thumbFit: undefined } as Video) : undefined;
+      return v ? ({ ...v, title: `${y.year} Main Event Final Table`, subtitle: v.subtitle, thumb: seasonPhoto(y.year), thumbPos: '50% 50%', thumbFit: undefined } as Video) : undefined;
     })
     .filter((v): v is Video => !!v)
     .sort((a, b) => b.views - a.views)
@@ -858,7 +862,7 @@ export function ArchivePage() {
   if (!g) return <NotFound />;
   const vs = g.entries.map((x) => x.v);
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <BackButton />
       <p className="mt-3 text-sm text-muted">{key.startsWith('year-') ? 'WSOP Season' : 'Champion'}</p>
       <h1 className="mt-1 text-title">{key.startsWith('year-') ? `${g.label} WSOP` : g.label}</h1>
@@ -1057,7 +1061,7 @@ export function CollectionPage() {
   if (!t || !t.videos.length) return <NotFound />;
   const { theme, videos: vs } = t;
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {/* Back goes to exactly the screen (and the place on it) you came from. */}
       <BackLink />
       <p className="mt-3 text-[11px] font-bold tracking-wide text-gold-strong uppercase">Collection</p>
@@ -1120,7 +1124,7 @@ export function MyListPage() {
     .map((x) => videoById(x.kind === 'archive' ? `classic-${x.id}-finaltable` : x.kind === 'event' ? (catalog.find((v) => v.eventId === x.id && v.kind !== 'clip')?.id ?? '') : x.id))
     .filter((v): v is Video => !!v);
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       <h1 className="text-title">My List</h1>
       {!signedIn ? (
         <button onClick={() => requireLogin({ reason: 'Sign in to see My List.' })} className="mt-4 text-sm font-semibold text-gold-strong">
@@ -1246,7 +1250,7 @@ export function SchedulePage() {
   const year = !seriesId && SCHEDULE_YEARS.includes(asked) ? asked : SCHEDULE_YEAR;
   const pick = (y: number) => setParams(y === SCHEDULE_YEAR ? {} : { year: String(y) }, { replace: true });
   return (
-    <Page className="max-w-[96rem]">
+    <Page>
       {/* The page title, the same as Browse's (Schedule has no sub-menu, so no tabs under it). */}
       <h1 className={PAGE_TITLE}>Schedule</h1>
       {/* No line under the title: the pull-down says the season. The season: one calendar year, picked from a pull-down
@@ -1622,7 +1626,7 @@ function BroadcastRow({ e, d, st, venueTz }: ScheduleItem & { st: Day['status'];
         </span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-xs text-gold-strong">Event #{e.number}</span>
+        {e.number > 0 && <span className="block text-xs text-gold-strong">Event #{e.number}</span>}
         <span className="mt-0.5 flex flex-wrap items-center gap-2">
           {live && <LiveTag />}
           <span className="text-[15px] font-bold">{title}</span>
@@ -1665,7 +1669,7 @@ export function EventPage() {
   const live = list.some((v) => isLive(v, state.streamMode));
   const clips = highlightClips.filter((v) => v.eventId === e.id);
   return (
-    <Page className="max-w-[96rem] space-y-10">
+    <Page className="space-y-10">
       <div>
         <BackButton fallback={`/videos/year/${seriesById(e.seriesId).name.slice(0, 4)}`} />
         <h1 className="mt-2 text-title">{e.name.replace(' World Championship', '')}</h1>

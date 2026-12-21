@@ -156,7 +156,7 @@ export function ChannelsView({ channelId }: { channelId?: string }) {
   return (
     <div>
       <ChannelStrip now={now} active={ch.id} onSelect={select} />
-      <Page className="max-w-[96rem] py-4 sm:py-6">
+      <Page className="py-4 sm:py-6">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
             {/* Remounts when the channel changes or the next programme starts (access is checked per programme). */}
@@ -199,7 +199,7 @@ export function ChannelsView({ channelId }: { channelId?: string }) {
 function ChannelStrip({ now, active, onSelect }: { now: number; active: string; onSelect: (id: string) => void }) {
   return (
     <section className="border-b border-line bg-surface/60" aria-label="Channels">
-      <div className="mx-auto max-w-[96rem] px-gutter py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-content px-gutter py-4 sm:px-6 lg:px-8">
         <div className="mb-3 flex items-center justify-between">
           <p className="label text-text/80">Channels · 24/7</p>
           <button onClick={() => document.getElementById('channel-guide')?.scrollIntoView({ behavior: 'smooth' })} className="text-sm font-semibold text-muted hover:text-text">

@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { TIER_BADGE, requiredTier, type Tier } from '../data/policy';
 import { isOnAir } from '../lib/broadcast';
 import { archive, events, hands, players, series } from '../data/mock';
 import { buildIndex, search, suggest, KIND_LABEL, type SearchItem, type SearchKind, type SearchStatus } from '../lib/search';
@@ -12,7 +11,6 @@ type Tab = 'all' | 'events' | 'hands' | 'players' | 'archive';
 const TAB_KINDS: Record<Tab, SearchKind[]> = { all: ['event', 'day', 'hand', 'player', 'archive'], events: ['event', 'day'], hands: ['hand'], players: ['player'], archive: ['archive'] };
 const TAB_LABEL: Record<Tab, string> = { all: 'All', events: 'Events', hands: 'Hands & Clips', players: 'Players', archive: 'Archive' };
 const STATUS_LABEL: Record<SearchStatus, string> = { live: 'Live', upcoming: 'Upcoming', vod: 'VOD' };
-const TIERS: Tier[] = ['free', 'wsopFree', 'basic', 'premium'];
 const liveOf = (it: SearchItem) => !!it.badge && isOnAir(it.badge);
 
 export function Search() {
@@ -26,7 +24,6 @@ export function Search() {
   const [tab, setTab] = useState<Tab>('all');
   const [statuses, setStatuses] = useState<SearchStatus[]>([]);
   const [seriesId, setSeriesId] = useState('');
-  const [access, setAccess] = useState<Tier[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 
@@ -39,12 +36,10 @@ export function Search() {
   const filtered = results.filter(
     (r) =>
       (!statuses.length || (r.status && statuses.includes(r.status))) &&
-      (!seriesId || r.seriesId === seriesId) &&
-      // Access filter = the WSOP+ tier the item needs under the current "included from" setting.
-      (!access.length || (r.access && access.includes(requiredTier(r.access, state.includedFrom, liveOf(r))))),
+      (!seriesId || r.seriesId === seriesId),
   );
   const ofTab = (t: Tab) => filtered.filter((r) => TAB_KINDS[t].includes(r.kind));
-  const filtersOn = statuses.length + access.length + (seriesId ? 1 : 0);
+  const filtersOn = statuses.length + (seriesId ? 1 : 0);
 
   const commit = (text: string) => {
     const v = text.trim();
@@ -152,12 +147,6 @@ export function Search() {
                 {STATUS_LABEL[s]}
               </FilterChip>
             ))}
-            <span className="label ml-2 text-[10px] text-subtle">Access</span>
-            {TIERS.map((a) => (
-              <FilterChip key={a} on={access.includes(a)} onClick={() => setAccess((x) => (x.includes(a) ? x.filter((y) => y !== a) : [...x, a]))}>
-                {TIER_BADGE[a]}
-              </FilterChip>
-            ))}
             <label className="ml-2 flex items-center gap-2">
               <span className="label text-[10px] text-subtle">Series</span>
               <select value={seriesId} onChange={(e) => setSeriesId(e.target.value)} className="h-8 rounded-chip border border-line-strong bg-surface px-2 text-[13px]">
@@ -170,7 +159,7 @@ export function Search() {
               </select>
             </label>
             {filtersOn > 0 && (
-              <button onClick={() => (setStatuses([]), setAccess([]), setSeriesId(''))} className="text-[13px] font-semibold text-muted hover:text-text">
+              <button onClick={() => (setStatuses([]), setSeriesId(''))} className="text-[13px] font-semibold text-muted hover:text-text">
                 Clear filters
               </button>
             )}

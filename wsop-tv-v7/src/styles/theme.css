@@ -62,7 +62,7 @@
   /* layout */
   --spacing-gutter: 1rem;
   --spacing-header: 4.5rem;
-  --container-content: 80rem;
+  --container-content: 120rem; /* wide layout on every page (was 80rem on Home, 96rem elsewhere) */
 
   /* focus ring */
   --color-focus: #ff5c61;

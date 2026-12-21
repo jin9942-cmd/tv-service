@@ -233,6 +233,24 @@ export const events: TourEvent[] = [
     // Aired by the Schedule's moment (Jul 14, 2026); #94 is on air then, right after the Main Event final table.
     days: [id === 'lv26-94' ? day(id, 'Final Table', at('2026-07-14T20:45:00Z'), 480, 'live') : day(id, 'Final Table', at(`${date}T21:30:00Z`), 480, 'vod')],
   })),
+  {
+    // Sample schedule (demo): the 2026 Super Circuit Canada Main Event, upcoming at the Schedule's moment, so the
+    // Schedule shows broadcasts with Remind me. Days and dates follow the WSOP channel's uploads of it (Day 2A Sep 4 …
+    // Final Table Sep 10); the start time (noon in Kahnawake) is a placeholder.
+    id: 'ca26-main', seriesId: 'ca26', number: 0, name: '$5,000 Main Event', game: 'No-Limit Hold’em', startingStack: 0,
+    buyIn: 5_000, entrants: 0, prizePool: 0, firstPrize: 0, level: 0, remaining: 0,
+    days: (
+      [
+        ['Day 2A', '2026-09-04'],
+        ['Day 2B', '2026-09-05'],
+        ['Day 2C', '2026-09-06'],
+        ['Day 3', '2026-09-07'],
+        ['Day 4', '2026-09-08'],
+        ['Day 5', '2026-09-09'],
+        ['Final Table', '2026-09-10'],
+      ] as [DayLabel, string][]
+    ).map(([label, date]) => day('ca26-main', label, at(`${date}T16:00:00Z`), 540, 'upcoming')),
+  },
 ];
 
 // Hero Final Table: one table, four camera feeds on the same 30-minute delay (hole cards are shown, so every feed

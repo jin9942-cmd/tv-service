@@ -1,6 +1,7 @@
 // v4 — the one player for everything (broadcasts, classics, hand clips, live events and 24/7 channels).
 // Plain OTT controls: play/pause, 5 s back/forward, seek bar, sound, settings (playback speed on demand, quality),
-// full screen; live adds a 4-hour DVR and a LIVE button. English commentary only, so no subtitles or audio tracks.
+// full screen; live adds a 4-hour DVR and a LIVE / Back to Live button. Subtitles and audio tracks are not decided yet,
+// so the settings carry speed and quality only. A VOD that ends offers the next video (Up Next, 10 s countdown).
 // `mini` renders the docked mini player's compact controls.
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/app';
@@ -10,12 +11,16 @@ import type { Video } from './catalog';
 
 const DVR_WINDOW = 4 * 3600;
 
-const QUALITY_OPTIONS = ['Auto', '1080p', '720p', '480p'];
+const QUALITY_OPTIONS = ['Auto', '1080p', '720p', '540p', '360p'];
+/** What Auto is playing now (demo: picked from the player's width, as an ABR player would settle). */
+const autoQuality = (w: number) => (w >= 1600 ? '1080p' : w >= 960 ? '720p' : w >= 640 ? '540p' : '360p');
+/** Up Next countdown, in seconds. */
+const UP_NEXT_SEC = 10;
 /** Playback speed, 0.5× to 2× in 0.5 steps (on demand only; live plays at 1×). */
 const SPEED_OPTIONS = [0.5, 1, 1.5, 2];
 const speedLabel = (x: number) => (x === 1 ? 'Normal' : `${x}×`);
 
-export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v: Video; live: boolean; /** Seconds into the broadcast at the live edge. */ liveEdge?: () => number; mini?: boolean; /** Full-screen playback: the Suggested button in the control bar. */ upNext?: { open: boolean; toggle: () => void }; /** Full-screen playback: what's on, top left, shown with the controls. */ heading?: string }) {
+export function Player({ v, live, liveEdge, mini = false, upNext, heading, next, onNext, onEnded }: { v: Video; live: boolean; /** Seconds into the broadcast at the live edge. */ liveEdge?: () => number; mini?: boolean; /** Full-screen playback: the Suggested button in the control bar. */ upNext?: { open: boolean; toggle: () => void }; /** Full-screen playback: what's on, top left, shown with the controls. */ heading?: string; /** VOD: the video offered when this one ends (none → no countdown). */ next?: Video; onNext?: () => void; /** VOD: called when playback reaches the end. */ onEnded?: () => void }) {
   const { state, set } = useApp();
   const box = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
@@ -27,6 +32,14 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
   const [speed, setSpeed] = useState(1);
   const rate = live ? 1 : speed;
   const [menu, setMenu] = useState(false);
+  const [boxW, setBoxW] = useState(1280);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const saves = v.kind === 'broadcast' || v.kind === 'classic';
   // VOD: position in seconds · live: how far behind the live edge.
   const [pos, setPos] = useState(() => (saves && !live ? Math.min(state.progress[v.id] ?? 0, v.durationSec - 5) : 0));
@@ -66,6 +79,29 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
     if (vid.current) vid.current.playbackRate = rate;
   }, [rate]);
 
+  // The end of a VOD: playback stops; Up Next counts down when there is a next video (Cancel keeps you here).
+  const ended = !live && v.durationSec > 0 && pos >= v.durationSec;
+  const [left, setLeft] = useState(UP_NEXT_SEC);
+  const [cancelled, setCancelled] = useState(false);
+  const offer = ended && !!next && !cancelled && !mini;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
+  useEffect(() => {
+    if (ended) (setPlaying(false), onEndedRef.current?.());
+    else (setCancelled(false), setLeft(UP_NEXT_SEC));
+  }, [ended]);
+  const onNextRef = useRef(onNext);
+  onNextRef.current = onNext;
+  useEffect(() => {
+    if (!offer) return;
+    if (left <= 0) {
+      onNextRef.current?.();
+      return;
+    }
+    const t = window.setTimeout(() => setLeft((x) => x - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [offer, left]);
+
   const windowLen = Math.min(DVR_WINDOW, edge);
   const skip = (d: number) => {
     if (live) setBehind((b) => Math.max(0, Math.min(windowLen, b - d)));
@@ -73,7 +109,8 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
   };
   const seekTo = (frac: number) => {
     if (live) setBehind(Math.round((1 - frac) * windowLen));
-    else setPos(Math.round(frac * v.durationSec));
+    // The last half percent snaps to the end (so the end, and Up Next, can be reached from the bar).
+    else setPos(frac >= 0.995 ? v.durationSec : Math.round(frac * v.durationSec));
   };
   const frac = live ? (windowLen ? 1 - behind / windowLen : 1) : v.durationSec ? pos / v.durationSec : 0;
   const atLive = live && behind < 3;
@@ -83,6 +120,7 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
     if (e.key === 'ArrowLeft') (e.preventDefault(), skip(-5));
     if (e.key === 'ArrowRight') (e.preventDefault(), skip(5));
     if (e.key === 'm') setMuted((m) => !m);
+    if (e.key === 'End' && !live) (e.preventDefault(), setPos(v.durationSec));
   };
 
   const btn = 'flex size-9 items-center justify-center rounded-full text-white hover:bg-white/15';
@@ -100,8 +138,8 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
         playsInline
         onClick={() => setPlaying((p) => !p)}
       />
-      {!playing && (
-        <button onClick={() => setPlaying(true)} aria-label="Play" className="absolute inset-0 flex items-center justify-center bg-black/30">
+      {!playing && !offer && (
+        <button onClick={() => (ended && setPos(0), setPlaying(true))} aria-label={ended ? 'Play again' : 'Play'} className="absolute inset-0 flex items-center justify-center bg-black/30">
           <span className="flex size-16 items-center justify-center rounded-full bg-black/70 text-white">
             <Icon name="play" size={30} />
           </span>
@@ -175,10 +213,10 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
             />
           )}
           {live ? (
-            <button onClick={() => setBehind(0)} className="ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold hover:bg-white/15" aria-label={atLive ? 'Live' : 'Go to live'}>
+            // At the live edge: red LIVE. Behind it (paused or rewound): grey "Back to Live", which jumps to the edge.
+            <button onClick={() => setBehind(0)} className={cx('ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold', atLive ? 'cursor-default' : 'text-white/70 ring-1 ring-white/30 hover:bg-white/15 hover:text-white')} aria-label={atLive ? 'Live' : 'Back to Live'} disabled={atLive}>
               <i className={cx('size-2 rounded-full', atLive ? 'live-dot bg-live' : 'bg-white/50')} aria-hidden />
-              LIVE
-              {!atLive && !mini && <span className="font-medium text-white/70 tnum">−{duration(behind)}</span>}
+              {atLive || mini ? 'LIVE' : 'Back to Live'}
             </button>
           ) : (
             !mini && (
@@ -206,6 +244,34 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
         </div>
       </div>
 
+      {/* Up Next: bottom right, over the picture, when a VOD ends and the event has a next video. */}
+      {offer && next && (
+        <div role="dialog" aria-label="Up next" className="absolute right-4 bottom-20 z-20 w-[min(22rem,calc(100%-2rem))] overflow-hidden rounded-card bg-black/90 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur">
+          <div className="flex gap-3 p-3">
+            <span className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-card bg-surface-2">
+              <img src={next.thumb} style={{ objectPosition: next.thumbPos }} alt="" className="absolute inset-0 size-full object-cover" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold tracking-wide text-white/60 uppercase" aria-live="polite">
+                Up next in {left}
+              </span>
+              <span className="mt-1 line-clamp-2 block text-sm leading-snug font-semibold">{next.title}</span>
+            </span>
+          </div>
+          <div className="relative h-1 bg-white/15" aria-hidden>
+            <i className="absolute inset-y-0 left-0 bg-gold transition-[width] duration-1000 ease-linear" style={{ width: `${((UP_NEXT_SEC - left) / UP_NEXT_SEC) * 100}%` }} />
+          </div>
+          <div className="flex gap-2 p-3">
+            <button onClick={() => onNext?.()} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-bold text-black hover:bg-white/85">
+              <Icon name="play" size={14} /> Play now
+            </button>
+            <button onClick={() => setCancelled(true)} className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-sm font-bold text-white ring-1 ring-white/30 hover:bg-white/15">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Settings: playback speed (on demand) and video quality. */}
       {menu && !mini && (
         <div role="dialog" aria-label="Player settings" className={cx('absolute right-3 bottom-16 z-10 grid gap-3 rounded-card bg-black/90 p-3 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur', live ? 'w-[min(12rem,calc(100%-1.5rem))] grid-cols-1' : 'w-[min(24rem,calc(100%-1.5rem))] grid-cols-2')}>
@@ -222,7 +288,7 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading }: { v
                   <li key={o}>
                     <button onClick={() => pick(o)} aria-pressed={o === current} className={cx('flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-white/10', o === current && 'font-semibold')}>
                       <Icon name="check" size={14} className={o === current ? 'text-gold-strong' : 'invisible'} />
-                      <span className="truncate">{o}</span>
+                      <span className="truncate">{title === 'Quality' && o === 'Auto' ? `Auto (${autoQuality(boxW)})` : o}</span>
                     </button>
                   </li>
                 ))}
