@@ -1510,7 +1510,10 @@ function SeriesFold({ s, open, onToggle, now }: { s: SeriesStop; open: boolean; 
 function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
   const { state } = useApp();
   const st = seriesState(s, now);
-  // The Schedule lists broadcasts only: no video row and no All replays link under a series (removed on request).
+  // No video row under a series: only the link "All videos from this series →" to its page in Browse (as past seasons).
+  const seriesKey = ({ lv: 'lv', eu: 'eu', ca: 'circuit', pa: 'pa' } as const)[s.id.slice(0, 2) as 'lv' | 'eu' | 'ca' | 'pa'];
+  const seriesYear = Number(s.name.slice(0, 4));
+  const seriesPage = seriesKey && seasonRows(seriesYear).some((r) => r.seriesKey === seriesKey) ? `/videos/series/${seriesYear}/${seriesKey}` : undefined;
   const status = (d: Day) => (d.id === HERO_DAY_ID ? state.streamMode : d.status);
   const all = events
     .filter((e) => e.seriesId === s.id)
@@ -1571,6 +1574,11 @@ function SeriesSchedule({ s, now }: { s: SeriesStop; now: number }) {
         <p className="text-sm text-muted">
           {st === 'past' ? 'Every broadcast is on demand. ' : ''}Times in your time zone ({tzAbbr(state.tz, new Date(now))}), with local time in {s.city.split(',')[0]}.
         </p>
+        {seriesPage && st !== 'upcoming' && (
+          <Link to={seriesPage} className="text-sm font-semibold text-muted hover:text-text">
+            All videos from this series →
+          </Link>
+        )}
       </div>
       {/* One table: a series that is over reads first day to last; a running one puts live and upcoming on top. */}
       {rows.length > 0 && table(ahead.length === 0 ? [...earlier].reverse() : rows)}

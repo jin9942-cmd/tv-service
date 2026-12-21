@@ -1,6 +1,6 @@
 // v4 — the one player for everything (broadcasts, classics, hand clips, live events and 24/7 channels).
 // Plain OTT controls: play/pause, 5 s back/forward, seek bar, sound, settings (playback speed on demand, quality),
-// full screen; live adds a 4-hour DVR and a LIVE / Back to Live button. Subtitles and audio tracks are not decided yet,
+// full screen; live adds a 4-hour DVR and a LIVE button (gray with how far behind when rewound; tap returns to live). Subtitles and audio tracks are not decided yet,
 // so the settings carry speed and quality only. A VOD that ends offers the next video (Up Next, 10 s countdown).
 // `mini` renders the docked mini player's compact controls.
 import { useEffect, useRef, useState } from 'react';
@@ -213,10 +213,12 @@ export function Player({ v, live, liveEdge, mini = false, upNext, heading, next,
             />
           )}
           {live ? (
-            // At the live edge: red LIVE. Behind it (paused or rewound): grey "Back to Live", which jumps to the edge.
-            <button onClick={() => setBehind(0)} className={cx('ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold', atLive ? 'cursor-default' : 'text-white/70 ring-1 ring-white/30 hover:bg-white/15 hover:text-white')} aria-label={atLive ? 'Live' : 'Back to Live'} disabled={atLive}>
+            // At the live edge: red LIVE. Behind it (paused or rewound): LIVE turns gray and shows how far behind (−12:30);
+            // tapping it returns to the live point.
+            <button onClick={() => setBehind(0)} className={cx('ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold hover:bg-white/15', !atLive && 'text-white/60 hover:text-white')} aria-label={atLive ? 'Live' : 'Go to live'}>
               <i className={cx('size-2 rounded-full', atLive ? 'live-dot bg-live' : 'bg-white/50')} aria-hidden />
-              {atLive || mini ? 'LIVE' : 'Back to Live'}
+              LIVE
+              {!atLive && !mini && <span className="font-medium tnum">−{duration(behind)}</span>}
             </button>
           ) : (
             !mini && (
