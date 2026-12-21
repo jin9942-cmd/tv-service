@@ -10,8 +10,8 @@ import { isLive, videoById } from '../v4/catalog';
 
 
 // v7: Home, Schedule, Videos (highlights and replays) and WSOP+ (the membership page, under this menu); Search and My on
-// the right. Phones (as the mobile app): Home, Schedule, Browse and Search as tabs; WSOP+ as a button in the header;
-// My List and Account in the profile menu. How to Watch lives in the footer.
+// the right. Phones (as the mobile app): Home, Schedule, Browse, Search and My List as tabs; UPGRADE (WSOP+) as a button
+// in the header; Account in the profile menu. How to Watch lives in the footer.
 export const NAV = [
   { to: '/', label: 'Home', icon: 'star', end: true },
   { to: '/schedule', label: 'Schedule', icon: 'calendar' },
@@ -19,12 +19,13 @@ export const NAV = [
   { to: '/wsop-plus', label: 'WSOP+', icon: 'star' },
 ] as const;
 
-/** Phone tabs (the mobile app's): WSOP+ moves to the header, My List and Account stay in the profile menu. */
+/** Phone tabs (the mobile app's): My List is its own tab; WSOP+ moves to the header (UPGRADE), Account stays in the profile menu. */
 const TABS = [
   { to: '/', label: 'Home', icon: 'star', end: true },
   { to: '/schedule', label: 'Schedule', icon: 'calendar' },
   { to: '/videos', label: 'Browse', icon: 'grid4' },
   { to: '/search', label: 'Search', icon: 'search' },
+  { to: '/my-list', label: 'My List', icon: 'plus' },
 ] as const;
 
 /** Videos stays selected on its tabs and on an event's page, which Replays links to. */
@@ -147,9 +148,9 @@ export function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {/* Phones: WSOP+ sits in the header (Search is a tab there). */}
+            {/* Phones: UPGRADE (WSOP+) sits in the header (Search and My List are tabs there). */}
             <NavLink to="/wsop-plus" className={({ isActive }) => cx('rounded-full border px-3 py-1 text-[13px] font-bold md:hidden', isActive ? 'border-gold bg-gold-dim text-gold-strong' : 'border-gold/60 text-gold-strong')}>
-              WSOP+
+              UPGRADE
             </NavLink>
             <NavLink to="/search" aria-label="Search" title="Search" className={({ isActive }) => cx('hidden rounded-chip p-2 transition-colors duration-150 md:inline-flex', isActive ? 'text-gold' : 'text-muted hover:text-text')}>
               <Icon name="search" />
@@ -188,7 +189,7 @@ export function Layout() {
       <Footer />
 
       {/* Mobile bottom navigation */}
-      <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {TABS.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2 text-[10.5px] font-semibold', navOn(n.to, isActive, loc.pathname) ? 'text-gold' : 'text-muted')}>
             <Icon name={n.icon} size={20} />
